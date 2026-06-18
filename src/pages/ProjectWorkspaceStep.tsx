@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ProjectDraft, ProjectTab } from '../types';
 import { buildSynopsisMarkdown } from '../utils/buildSynopsisDraft';
 import {
@@ -9,17 +9,25 @@ import {
 import {
   mockGenerateCharacters,
   mockRegenerateCharacter,
+  mockRegenerateCharacterField,
 } from '../data/mockProjectCharacters';
 import {
   mockGenerateEpisodes,
   mockRegenerateEpisode,
+  mockRegenerateEpisodeField,
 } from '../data/mockProjectEpisodes';
 import {
   mockGenerateScriptEpisode,
   mockRegenerateScriptScene,
+  mockRegenerateScriptSceneField,
 } from '../data/mockProjectScript';
+import {
+  CHARACTER_MENTION_FIELDS,
+  EPISODE_MENTION_FIELDS,
+  SCRIPT_SCENE_MENTION_FIELDS,
+} from '../constants/projectMentions';
+import type { CharacterFieldKey, EpisodeFieldKey } from '../constants/projectMentions';
 import ProjectAiPanel, { type ProjectScopeOption } from '../components/ProjectAiPanel';
-import AiPromptField from '../components/AiPromptField';
 import ProjectSynopsisTab from './project/ProjectSynopsisTab';
 import ProjectCharactersTab from './project/ProjectCharactersTab';
 import ProjectEpisodesTab from './project/ProjectEpisodesTab';
@@ -64,7 +72,6 @@ export default function ProjectWorkspaceStep({
 
   const [synopsisRegen, setSynopsisRegen] = useState<SynopsisFieldKey | 'all' | null>(null);
   const [activeSynopsisField, setActiveSynopsisField] = useState<SynopsisFieldKey | null>(null);
-  const [focusPrompt, setFocusPrompt] = useState('');
 
   const [activeCharacterId, setActiveCharacterId] = useState<string | null>(null);
   const [activeEpisodeNo, setActiveEpisodeNo] = useState<number | null>(1);
@@ -123,7 +130,6 @@ export default function ProjectWorkspaceStep({
         const patch = await mockRegenerateSynopsisField(draft, key, userPrompt);
         onDraftChange(patch);
       }
-      if (key === activeSynopsisField) setFocusPrompt('');
     } finally {
       setSynopsisRegen(null);
     }
@@ -219,9 +225,6 @@ export default function ProjectWorkspaceStep({
     onToast('剧本正文已确认');
   };
 
-  const aiPanelCompact =
-    activeTab === 'synopsis' || activeTab === 'characters' || activeTab === 'episodes';
-
   const aiPanelConfig = useMemo(() => {
     if (activeTab === 'synopsis') {
       const opts: ProjectScopeOption[] = [];
@@ -232,45 +235,81 @@ export default function ProjectWorkspaceStep({
       for (const item of synopsisScopeItems) {
         if (item.key !== activeSynopsisField) opts.push(item);
       }
+      const synopsisMentions = synopsisScopeItems.map((item) => ({
+        key: item.key,
+        label: item.label,
+      }));
       return {
         welcomeMessage:
-          '告诉我你想怎么改梗概，选择范围后发送。例如：冲突再狠一点、男主改成外卖员。',
+          '告诉我你想怎么改梗概，选择范围后发送；输入 @ 可指定段落。例如：冲突再狠一点。',
         scopeOptions: opts,
         activeScopeKey: activeSynopsisField,
         activeScopeLabel: activeSynopsisLabel,
+        syncFocusFromEditor: true,
+        mentionOptions: synopsisMentions,
         scopeLabel: '优化范围',
         inputPlaceholder: '描述修改想法…',
-        onSubmit: async (scopeKey: string, prompt: string) => {
+        onSubmit: async (scopeKey: string, prompt: string, mentionKeys: string[]) => {
+          if (mentionKeys.length > 0) {
+            setSynopsisRegen(mentionKeys[0] as SynopsisFieldKey);
+            try {
+              for (const field of mentionKeys) {
+                const patch = await mockRegenerateSynopsisField(
+                  draft,
+                  field as SynopsisFieldKey,
+                  prompt,
+                );
+                onDraftChange(patch);
+              }
+            } finally {
+              setSynopsisRegen(null);
+            }
+            return;
+          }
           await handleSynopsisRegen(scopeKey as SynopsisFieldKey | 'all', prompt);
         },
       };
     }
 
     if (activeTab === 'characters' && draft.charactersReady) {
-      const opts: ProjectScopeOption[] = [{ key: 'all', label: '全部人物' }];
-      if (activeCharacterId) {
-        const c = draft.characters.find((x) => x.id === activeCharacterId);
-        if (c) opts.unshift({ key: c.id, label: `当前 · ${c.name}` });
-      }
-      for (const c of draft.characters) {
-        if (c.id !== activeCharacterId) opts.push({ key: c.id, label: c.name });
-      }
+      const opts: ProjectScopeOption[] = [
+        { key: 'all', label: '全部人物' },
+        ...draft.characters.map((c) => ({ key: c.id, label: c.name })),
+      ];
       return {
-        welcomeMessage: '描述你想怎么调整人设，例如：女主更飒、反派再狠一点。',
+        welcomeMessage:
+          '选择人物后，输入 @ 可指定优化维度（如人物关系）。也可直接描述整体调整。',
         scopeOptions: opts,
-        activeScopeKey: activeCharacterId,
-        activeScopeLabel: draft.characters.find((c) => c.id === activeCharacterId)?.name ?? null,
+        syncFocusFromEditor: false,
+        mentionOptions: CHARACTER_MENTION_FIELDS,
         scopeLabel: '调整人物',
         inputPlaceholder: '想怎么改这个人？',
-        onSubmit: async (scopeKey: string, prompt: string) => {
+        onSubmit: async (scopeKey: string, prompt: string, mentionKeys: string[]) => {
           setLoading(true);
           try {
             if (scopeKey === 'all') {
               const chars = await mockGenerateCharacters(draft, prompt);
               onDraftChange({ characters: chars });
+              return;
+            }
+            const char = draft.characters.find((c) => c.id === scopeKey);
+            if (!char) return;
+
+            if (mentionKeys.length > 0) {
+              let updated = char;
+              for (const field of mentionKeys) {
+                updated = await mockRegenerateCharacterField(
+                  updated,
+                  field as CharacterFieldKey,
+                  prompt,
+                );
+              }
+              onDraftChange({
+                characters: draft.characters.map((c) =>
+                  c.id === scopeKey ? updated : c,
+                ),
+              });
             } else {
-              const char = draft.characters.find((c) => c.id === scopeKey);
-              if (!char) return;
               const updated = await mockRegenerateCharacter(char, prompt);
               onDraftChange({
                 characters: draft.characters.map((c) =>
@@ -286,29 +325,47 @@ export default function ProjectWorkspaceStep({
     }
 
     if (activeTab === 'episodes' && draft.episodesReady) {
-      const opts: ProjectScopeOption[] = [{ key: 'all', label: '全部集纲' }];
-      const epNo = activeEpisodeNo ?? 1;
-      const ep = draft.episodes.find((e) => e.episodeNo === epNo);
-      if (ep) opts.unshift({ key: String(epNo), label: `第 ${epNo} 集` });
-      for (const e of draft.episodes) {
-        if (e.episodeNo !== epNo) opts.push({ key: String(e.episodeNo), label: `第 ${e.episodeNo} 集` });
-      }
+      const opts: ProjectScopeOption[] = [
+        { key: 'all', label: '全部集纲' },
+        ...draft.episodes.map((e) => ({
+          key: String(e.episodeNo),
+          label: `第 ${e.episodeNo} 集`,
+        })),
+      ];
       return {
-        welcomeMessage: '可调整单集节奏或整体前 10 集钩子，例如：第 3 集加打脸、付费点前移。',
+        welcomeMessage:
+          '选择集数后，输入 @ 可指定字段（如投流片段）；也可描述整集或全部集纲调整。',
         scopeOptions: opts,
-        activeScopeKey: String(epNo),
-        activeScopeLabel: ep ? `第 ${ep.episodeNo} 集` : null,
+        syncFocusFromEditor: false,
+        mentionOptions: EPISODE_MENTION_FIELDS,
         scopeLabel: '调整集纲',
         inputPlaceholder: '本集想怎么改？',
-        onSubmit: async (scopeKey: string, prompt: string) => {
+        onSubmit: async (scopeKey: string, prompt: string, mentionKeys: string[]) => {
           setLoading(true);
           try {
             if (scopeKey === 'all') {
               const episodes = await mockGenerateEpisodes(draft, prompt);
               onDraftChange({ episodes });
+              return;
+            }
+            const ep = draft.episodes.find((e) => e.episodeNo === Number(scopeKey));
+            if (!ep) return;
+
+            if (mentionKeys.length > 0) {
+              let updated = ep;
+              for (const field of mentionKeys) {
+                updated = await mockRegenerateEpisodeField(
+                  updated,
+                  field as EpisodeFieldKey,
+                  prompt,
+                );
+              }
+              onDraftChange({
+                episodes: draft.episodes.map((e) =>
+                  e.episodeNo === updated.episodeNo ? updated : e,
+                ),
+              });
             } else {
-              const ep = draft.episodes.find((e) => e.episodeNo === Number(scopeKey));
-              if (!ep) return;
               const updated = await mockRegenerateEpisode(ep, prompt);
               onDraftChange({
                 episodes: draft.episodes.map((e) =>
@@ -326,21 +383,23 @@ export default function ProjectWorkspaceStep({
     if (activeTab === 'script' && draft.episodesReady) {
       const epNo = draft.activeEpisodeNo;
       const scriptEp = draft.scriptEpisodes.find((e) => e.episodeNo === epNo);
-      const opts: ProjectScopeOption[] = [{ key: 'episode', label: `第 ${epNo} 集全文` }];
-      if (scriptEp && activeSceneId) {
-        const scene = scriptEp.scenes.find((s) => s.id === activeSceneId);
-        if (scene) opts.unshift({ key: scene.id, label: `场 ${scene.sceneNo}` });
-      }
+      const opts: ProjectScopeOption[] = scriptEp
+        ? [
+            { key: 'episode', label: `第 ${epNo} 集全文` },
+            ...scriptEp.scenes.map((s) => ({
+              key: s.id,
+              label: `场 ${s.sceneNo}`,
+            })),
+          ]
+        : [{ key: 'episode', label: `第 ${epNo} 集全文` }];
       return {
-        welcomeMessage: '调整对白节奏、冲突强度或名场面描写。',
+        welcomeMessage: '选择场次后，输入 @ 可指定场头或正文；也可描述整场或整集调整。',
         scopeOptions: opts,
-        activeScopeKey: activeSceneId,
-        activeScopeLabel: scriptEp?.scenes.find((s) => s.id === activeSceneId)?.sceneNo
-          ? `场 ${scriptEp.scenes.find((s) => s.id === activeSceneId)?.sceneNo}`
-          : null,
+        syncFocusFromEditor: false,
+        mentionOptions: SCRIPT_SCENE_MENTION_FIELDS,
         scopeLabel: '调整正文',
         inputPlaceholder: '这场戏想怎么改？',
-        onSubmit: async (scopeKey: string, prompt: string) => {
+        onSubmit: async (scopeKey: string, prompt: string, mentionKeys: string[]) => {
           if (!scriptEp) {
             await handleGenerateScriptEpisode(epNo);
             return;
@@ -349,9 +408,31 @@ export default function ProjectWorkspaceStep({
           try {
             if (scopeKey === 'episode') {
               await handleGenerateScriptEpisode(epNo);
+              return;
+            }
+            const scene = scriptEp.scenes.find((s) => s.id === scopeKey);
+            if (!scene) return;
+
+            if (mentionKeys.length > 0) {
+              let updated = scene;
+              for (const field of mentionKeys) {
+                updated = await mockRegenerateScriptSceneField(
+                  updated,
+                  field as 'heading' | 'content',
+                  prompt,
+                );
+              }
+              onDraftChange({
+                scriptEpisodes: draft.scriptEpisodes.map((e) =>
+                  e.episodeNo === epNo
+                    ? {
+                        ...e,
+                        scenes: e.scenes.map((s) => (s.id === scopeKey ? updated : s)),
+                      }
+                    : e,
+                ),
+              });
             } else {
-              const scene = scriptEp.scenes.find((s) => s.id === scopeKey);
-              if (!scene) return;
               const updated = await mockRegenerateScriptScene(scene, prompt);
               onDraftChange({
                 scriptEpisodes: draft.scriptEpisodes.map((e) =>
@@ -376,12 +457,13 @@ export default function ProjectWorkspaceStep({
     activeTab,
     activeSynopsisField,
     activeSynopsisLabel,
-    activeCharacterId,
-    activeEpisodeNo,
-    activeSceneId,
     draft,
     synopsisScopeItems,
   ]);
+
+  useEffect(() => {
+    if (!aiPanelConfig) setAiPanelOpen(false);
+  }, [aiPanelConfig]);
 
   const tabHint =
     activeTab === 'synopsis'
@@ -559,31 +641,6 @@ export default function ProjectWorkspaceStep({
             )}
           </div>
 
-          {activeTab === 'synopsis' && activeSynopsisField && activeSynopsisLabel && (
-            <div className="synopsis-focus-bar" role="status">
-              <div className="synopsis-focus-bar-main">
-                <span className="synopsis-focus-bar-text">
-                  正在编辑：<strong>{activeSynopsisLabel}</strong>
-                </span>
-                <AiPromptField
-                  value={focusPrompt}
-                  onChange={setFocusPrompt}
-                  placeholder="想怎么改？例如：冲突再狠一点"
-                  rows={1}
-                />
-              </div>
-              <button
-                type="button"
-                className="synopsis-focus-bar-action"
-                disabled={isBusy}
-                onClick={() => handleSynopsisRegen(activeSynopsisField, focusPrompt)}
-              >
-                <span className="btn-ai-icon" aria-hidden="true">✦</span>
-                {synopsisRegen === activeSynopsisField ? '生成中…' : '生成此段'}
-              </button>
-            </div>
-          )}
-
           <div className="project-confirm-footer">
             {activeTab === 'synopsis' && (
               <>
@@ -665,11 +722,12 @@ export default function ProjectWorkspaceStep({
         {aiPanelOpen && aiPanelConfig && (
           <ProjectAiPanel
             loading={isBusy}
-            compact={aiPanelCompact}
             welcomeMessage={aiPanelConfig.welcomeMessage}
             scopeOptions={aiPanelConfig.scopeOptions}
-            activeScopeKey={aiPanelConfig.activeScopeKey}
-            activeScopeLabel={aiPanelConfig.activeScopeLabel}
+            activeScopeKey={'activeScopeKey' in aiPanelConfig ? aiPanelConfig.activeScopeKey : null}
+            activeScopeLabel={'activeScopeLabel' in aiPanelConfig ? aiPanelConfig.activeScopeLabel : null}
+            syncFocusFromEditor={aiPanelConfig.syncFocusFromEditor}
+            mentionOptions={aiPanelConfig.mentionOptions}
             scopeLabel={aiPanelConfig.scopeLabel}
             inputPlaceholder={aiPanelConfig.inputPlaceholder}
             onClose={() => setAiPanelOpen(false)}

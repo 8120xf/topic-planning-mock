@@ -28,19 +28,43 @@ export const EMPTY_IP_FORM: IpAdaptForm = {
   editor_note: '',
 };
 
+export const CREATION_CENTER_BRAND = {
+  badge: '小飞 · AI 剧本创作',
+  tagline: 'TOPIC · PLAN · CREATE',
+  philosophy: '让每一次选题，都能被看见、被比较、被开写。',
+  steps: [
+    { no: '01', label: '填参数' },
+    { no: '02', label: '选方案' },
+    { no: '03', label: '开写' },
+  ],
+} as const;
+
 export const TASK_TYPE_META: Record<
   'topic_planning' | 'ip_adaptation',
-  { label: string; subtitle: string; submitLabel: string; submitHint: string }
+  {
+    label: string;
+    subtitle: string;
+    slogan: string;
+    sloganSub: string;
+    submitLabel: string;
+    submitHint: string;
+  }
 > = {
   topic_planning: {
     label: '原创选题策划',
-    subtitle: '填写参数，生成三套可对比的原创剧本策划方案',
+    slogan: '三个方向，一次看清。',
+    sloganSub: '从参数到方案，选题不再空想。',
+    subtitle:
+      '填写受众、题材与风格，AI 一次生成三套可对比的原创策划——选中即可进入故事梗概与正文流水线。',
     submitLabel: 'AI 策划',
     submitHint: '将生成 3 套策划方案供对比选择',
   },
   ip_adaptation: {
     label: 'IP 改编策划',
-    subtitle: '导入 IP 材料并设定改编方向，生成三套改编方案',
+    slogan: '三套改编，方向立见。',
+    sloganSub: '保留内核，找到最适合荧屏的表达。',
+    subtitle:
+      '导入 IP 材料并设定改编策略，生成三套差异化改编方案——对比选型后，一键进入项目工作台。',
     submitLabel: 'AI 改编策划',
     submitHint: '将生成 3 套改编方案供对比选择',
   },

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AUDIENCE_OPTIONS,
   GENRE_TREE,
@@ -25,6 +25,22 @@ interface ParamPickerProps {
   onStyleToggle: (v: string) => void;
 }
 
+const PANEL_WIDTH = 420;
+const VIEWPORT_MARGIN = 16;
+const ANCHOR_GAP = 8;
+const GENRE_PANEL_HEIGHT = 360;
+const DEFAULT_PANEL_HEIGHT = 280;
+
+/** 弹窗统一在锚点下方展开，与受众/设定等选择器一致 */
+function clampPanelPosition(anchorRect: DOMRect): { top: number; left: number } {
+  const left = Math.min(
+    Math.max(VIEWPORT_MARGIN, anchorRect.left),
+    window.innerWidth - PANEL_WIDTH - VIEWPORT_MARGIN,
+  );
+  const top = anchorRect.bottom + ANCHOR_GAP;
+  return { top, left };
+}
+
 export default function ParamPicker({
   type,
   anchorRect,
@@ -40,6 +56,7 @@ export default function ParamPicker({
 }: ParamPickerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [genreParent, setGenreParent] = useState<string>(Object.keys(GENRE_TREE)[0]);
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -49,12 +66,30 @@ export default function ParamPicker({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  useLayoutEffect(() => {
+    if (!anchorRect || !type) {
+      setPosition(null);
+      return;
+    }
+
+    const updatePosition = () => {
+      setPosition(clampPanelPosition(anchorRect));
+    };
+
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [anchorRect, type]);
+
   if (!anchorRect || !type) return null;
 
-  const style: React.CSSProperties = {
-    top: anchorRect.bottom + 8,
-    left: Math.min(anchorRect.left, window.innerWidth - 420),
-  };
+  const panelStyle = position ?? clampPanelPosition(anchorRect);
+  const isGenre = type === 'genre';
 
   const titles: Record<PickerType, string> = {
     audience: '目标受众（单选）',
@@ -66,7 +101,16 @@ export default function ParamPicker({
   return (
     <>
       <div className="popover-overlay" onClick={onClose} />
-      <div className="popover-panel" ref={panelRef} style={style}>
+      <div
+        className={`popover-panel popover-panel-scroll${isGenre ? ' popover-panel-genre' : ''}`}
+        ref={panelRef}
+        style={{
+          top: panelStyle.top,
+          left: panelStyle.left,
+          width: PANEL_WIDTH,
+          ...(isGenre ? { height: GENRE_PANEL_HEIGHT } : { maxHeight: DEFAULT_PANEL_HEIGHT }),
+        }}
+      >
         <div className="popover-title">{titles[type]}</div>
         <div className="popover-body">
           {type === 'audience' && (
@@ -149,8 +193,8 @@ export default function ParamPicker({
             })}
         </div>
 
-        {(type === 'genre' && genre.length > 0) && (
-          <div className="selected-tags">
+        {type === 'genre' && (
+          <div className="selected-tags selected-tags-slot">
             {genre.map((g) => (
               <span key={g} className="tag-pill">
                 {g.split('·')[1] || g}

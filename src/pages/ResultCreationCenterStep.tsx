@@ -152,7 +152,7 @@ export default function ResultCreationCenterStep({
                 <div className="plan-card-label">
                   {isTopic ? `策划 ${i + 1}` : `改编方案 ${i + 1}`}
                 </div>
-                <div className="plan-skeleton" style={{ height: 320 }} />
+                <div className="plan-skeleton" style={{ height: 384 }} />
               </div>
             );
           }

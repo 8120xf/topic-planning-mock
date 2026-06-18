@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { TaskType, TopicPlanForm, IpAdaptForm } from '../types';
-import { TASK_TYPE_META } from '../constants';
+import { CREATION_CENTER_BRAND, TASK_TYPE_META } from '../constants';
 import {
   CORE_SETTING_OPTIONS,
   STYLE_ELEMENT_OPTIONS,
@@ -18,7 +18,10 @@ import {
 } from '../data/ipAdaptationOptions';
 import { validateTopicForm } from '../utils/validateTopicForm';
 import { validateIpAdaptForm } from '../utils/validateIpAdaptForm';
+import CreationCenterHero from '../components/CreationCenterHero';
+import ScrollCue from '../components/ScrollCue';
 import TaskTypeSelector from '../components/TaskTypeSelector';
+import { useScrollScrub } from '../hooks/useScrollScrub';
 import FormFieldTrigger, { SelectedTags } from '../components/FormFieldTrigger';
 import AudiencePickerPopover from '../components/AudiencePickerPopover';
 import GenrePickerPopover from '../components/GenrePickerPopover';
@@ -59,6 +62,10 @@ export default function CreationCenterStep({
   const [ipOpenField, setIpOpenField] = useState<IpOpenField>(null);
   const [optionalExpanded, setOptionalExpanded] = useState(false);
   const [ipOptionalExpanded, setIpOptionalExpanded] = useState(false);
+  const entryRef = useRef<HTMLElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useScrollScrub(scrollRef, entryRef);
 
   const audienceRef = useRef<HTMLButtonElement>(null);
   const genreRef = useRef<HTMLButtonElement>(null);
@@ -136,14 +143,41 @@ export default function CreationCenterStep({
   const genreLabels = topicForm.genre.map((g) => g.split('·')[1] || g);
 
   return (
-    <div className="pure-form-page creation-center-page">
-      <header className="pure-form-page-header creation-center-header">
-        <div className="creation-center-header-row">
-          <h1 className="pure-form-page-title">创作中心-小飞</h1>
-          <TaskTypeSelector value={taskType} onChange={onTaskTypeChange} />
+    <div ref={scrollRef} className="creation-center-scroll">
+      <section className="creation-landing">
+        <div className="creation-landing-inner">
+          <CreationCenterHero taskType={taskType} variant="landing" />
         </div>
-        <p className="pure-form-page-sub">{meta.subtitle}</p>
-      </header>
+        <ScrollCue targetRef={entryRef} />
+      </section>
+
+      <section
+        ref={entryRef}
+        id="creation-entry"
+        className="creation-entry"
+      >
+        <header className="creation-entry-header">
+          <p className="creation-entry-label">
+            <span className="creation-entry-label-en">START</span>
+            <span className="creation-entry-label-sep">/</span>
+            开始创作
+          </p>
+          <div className="creation-entry-head-row">
+            <div>
+              <h2 className="creation-entry-title">{meta.label}</h2>
+              <p className="creation-entry-sub">{meta.subtitle}</p>
+            </div>
+            <TaskTypeSelector value={taskType} onChange={onTaskTypeChange} />
+          </div>
+          <ol className="creation-hero-step-cards creation-entry-steps" aria-label="创作流程">
+            {CREATION_CENTER_BRAND.steps.map((step) => (
+              <li key={step.no} className="creation-hero-step-card">
+                <span className="creation-hero-step-card-no">{step.no}</span>
+                <span className="creation-hero-step-card-label">{step.label}</span>
+              </li>
+            ))}
+          </ol>
+        </header>
 
       <div className="pure-form-sheet">
         {isTopic ? (
@@ -553,6 +587,7 @@ export default function CreationCenterStep({
           <p className="pure-form-actions-hint">{meta.submitHint}</p>
         </div>
       </div>
+      </section>
     </div>
   );
 }

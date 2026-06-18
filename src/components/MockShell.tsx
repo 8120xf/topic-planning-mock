@@ -10,6 +10,7 @@ interface MockShellProps {
 export default function MockShell({ badge, variantLink, legacyLink, children }: MockShellProps) {
   return (
     <div className="app-shell">
+      <div className="ambient-bg" aria-hidden />
       <aside className="mock-sidebar">
         <div className="mock-sidebar-logo">S</div>
       </aside>

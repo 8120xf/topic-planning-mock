@@ -1,4 +1,5 @@
 import type { EpisodeOutline, ProjectDraft } from '../types';
+import type { EpisodeFieldKey } from '../constants/projectMentions';
 
 const EP_TITLES = [
   '外门羞辱',
@@ -60,6 +61,31 @@ export async function mockGenerateEpisodes(
             : `第 ${ep} 集高冲突对白或动作场面，适合切片。`,
     };
   });
+}
+
+const EPISODE_FIELD_LABELS: Record<string, string> = {
+  core_event: '本集核心事件',
+  opening_method: '开头方式',
+  conflict_targets: '主要冲突对象',
+  relationship_change: '人物关系变化',
+  information_gain: '信息增量',
+  ending_method: '结尾方式',
+  traffic_clip: '投流片段',
+};
+
+export async function mockRegenerateEpisodeField(
+  episode: EpisodeOutline,
+  field: EpisodeFieldKey,
+  userPrompt?: string,
+): Promise<EpisodeOutline> {
+  await delay(600);
+  const label = EPISODE_FIELD_LABELS[field];
+  const current = episode[field];
+  const trimmed = userPrompt?.trim();
+  const next = trimmed
+    ? `${current}\n\n【按你的想法 · ${label}】${trimmed}`
+    : `${current}\n\n【AI 灵感 · ${label}】已优化该维度。`;
+  return { ...episode, [field]: next };
 }
 
 export async function mockRegenerateEpisode(

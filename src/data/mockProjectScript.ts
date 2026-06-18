@@ -60,6 +60,26 @@ export async function mockGenerateScriptEpisode(
   };
 }
 
+const SCENE_FIELD_LABELS: Record<'heading' | 'content', string> = {
+  heading: '场头',
+  content: '场次正文',
+};
+
+export async function mockRegenerateScriptSceneField(
+  scene: ScriptEpisode['scenes'][0],
+  field: keyof typeof SCENE_FIELD_LABELS,
+  userPrompt?: string,
+): Promise<ScriptEpisode['scenes'][0]> {
+  await delay(500);
+  const label = SCENE_FIELD_LABELS[field];
+  const current = scene[field];
+  const trimmed = userPrompt?.trim();
+  const next = trimmed
+    ? `${current}\n\n【按你的想法 · ${label}】${trimmed}`
+    : `${current}\n\n【AI 灵感 · ${label}】已优化该维度。`;
+  return { ...scene, [field]: next };
+}
+
 export async function mockRegenerateScriptScene(
   scene: ScriptEpisode['scenes'][0],
   userPrompt?: string,

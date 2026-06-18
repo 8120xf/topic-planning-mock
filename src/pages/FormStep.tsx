@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import type { TopicPlanForm } from '../types';
 import type { PickerType } from '../components/ParamPicker';
 import ParamPicker from '../components/ParamPicker';
+import BrandHero from '../components/BrandHero';
+import { CREATION_CENTER_BRAND, TASK_TYPE_META } from '../constants';
 import { validateTopicForm } from '../utils/validateTopicForm';
 
 interface FormStepProps {
@@ -67,14 +69,26 @@ export default function FormStep({
     onChange({ style_elements: next });
   };
 
+  const topicMeta = TASK_TYPE_META.topic_planning;
+
   return (
     <div className="form-step">
-      <div className="form-step-header">
-        <h1 className="form-step-title">AI 选题策划 - 小飞</h1>
-        <p className="form-step-sub">基于您对剧本的初步设定，策划多个故事题材方向</p>
-      </div>
+      <div className="form-step-inner">
+        <BrandHero
+          badge={CREATION_CENTER_BRAND.badge}
+          tagline={CREATION_CENTER_BRAND.tagline}
+          slogan={topicMeta.slogan}
+          sloganSub={topicMeta.sloganSub}
+          desc="对话式轻表单：选参数或输入想法，AI 一次生成三套可对比方案；也可跳过表单直接对话微调。"
+          steps={CREATION_CENTER_BRAND.steps}
+          topAction={
+            <a className="creation-hero-link" href="/creation-center">
+              创作中心 →
+            </a>
+          }
+        />
 
-      <div className="form-card">
+        <div className="form-card">
         <textarea
           className="form-textarea"
           placeholder="选择下方的题材设定或输入您的想法，AI 将自动生成三套剧本策划方案"
@@ -148,6 +162,7 @@ export default function FormStep({
           onStyleToggle={toggleStyle}
         />
       )}
+      </div>
     </div>
   );
 }

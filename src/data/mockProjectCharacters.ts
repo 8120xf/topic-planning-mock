@@ -1,4 +1,5 @@
 import type { CharacterProfile, ProjectDraft } from '../types';
+import type { CharacterFieldKey } from '../constants/projectMentions';
 
 export async function mockGenerateCharacters(
   draft: ProjectDraft,
@@ -63,6 +64,29 @@ export async function mockGenerateCharacters(
     ...c,
     hook: c.hook.replace('林闲', title.includes('林') ? '林闲' : '主角'),
   }));
+}
+
+const CHARACTER_FIELD_LABELS: Record<string, string> = {
+  archetype: '人设标签',
+  desire: '核心欲望',
+  fear: '恐惧 / 软肋',
+  relationship: '人物关系',
+  hook: '记忆点 / 商业钩子',
+};
+
+export async function mockRegenerateCharacterField(
+  character: CharacterProfile,
+  field: CharacterFieldKey,
+  userPrompt?: string,
+): Promise<CharacterProfile> {
+  await delay(600);
+  const label = CHARACTER_FIELD_LABELS[field];
+  const current = character[field];
+  const trimmed = userPrompt?.trim();
+  const next = trimmed
+    ? `${current}\n\n【按你的想法 · ${label}】${trimmed}`
+    : `${current}\n\n【AI 灵感 · ${label}】已优化该维度。`;
+  return { ...character, [field]: next };
 }
 
 export async function mockRegenerateCharacter(
