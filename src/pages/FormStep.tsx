@@ -28,13 +28,12 @@ export default function FormStep({
   startButtonLabel = '开始策划 50% ✈',
 }: FormStepProps) {
   const [picker, setPicker] = useState<PickerType | null>(null);
-  const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [error, setError] = useState<string | null>(null);
   const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const openPicker = (type: PickerType) => {
-    const el = btnRefs.current[type];
-    if (el) setAnchorRect(el.getBoundingClientRect());
+    setAnchorEl(btnRefs.current[type] ?? null);
     setPicker(type);
   };
 
@@ -150,8 +149,11 @@ export default function FormStep({
       {picker && (
         <ParamPicker
           type={picker}
-          anchorRect={anchorRect}
-          onClose={() => setPicker(null)}
+          anchorEl={anchorEl}
+          onClose={() => {
+            setPicker(null);
+            setAnchorEl(null);
+          }}
           audience={form.audience}
           genre={form.genre}
           coreSettings={form.core_settings}

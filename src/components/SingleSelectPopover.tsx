@@ -1,4 +1,5 @@
 import PickerPopoverShell from './PickerPopoverShell';
+import type { PickerPlacement } from '../utils/pickerPopoverPosition';
 
 interface SingleSelectPopoverProps {
   anchorEl: HTMLElement | null;
@@ -8,6 +9,7 @@ interface SingleSelectPopoverProps {
   onSelect: (v: string) => void;
   onClose: () => void;
   width?: number;
+  placement?: PickerPlacement;
 }
 
 export default function SingleSelectPopover({
@@ -18,9 +20,16 @@ export default function SingleSelectPopover({
   onSelect,
   onClose,
   width = 320,
+  placement,
 }: SingleSelectPopoverProps) {
   return (
-    <PickerPopoverShell anchorEl={anchorEl} title={title} width={width} onClose={onClose}>
+    <PickerPopoverShell
+      anchorEl={anchorEl}
+      title={title}
+      width={width}
+      placement={placement}
+      onClose={onClose}
+    >
       <div className="field-popover-chips">
         {options.map((opt) => (
           <button

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { GENRE_TREE, MAX_GENRE } from '../data/topicPlanningOptions';
 import PickerPopoverShell from './PickerPopoverShell';
+import type { PickerPlacement } from '../utils/pickerPopoverPosition';
 
 interface GenrePickerPopoverProps {
   anchorEl: HTMLElement | null;
   genre: string[];
   onToggle: (label: string) => void;
   onClose: () => void;
+  placement?: PickerPlacement;
 }
 
 export default function GenrePickerPopover({
@@ -14,6 +16,7 @@ export default function GenrePickerPopover({
   genre,
   onToggle,
   onClose,
+  placement,
 }: GenrePickerPopoverProps) {
   const [genreParent, setGenreParent] = useState<string>(Object.keys(GENRE_TREE)[0]);
 
@@ -22,6 +25,8 @@ export default function GenrePickerPopover({
       anchorEl={anchorEl}
       title={`题材类型（最多 ${MAX_GENRE} 项）`}
       width={420}
+      panelHeight={360}
+      placement={placement}
       onClose={onClose}
       footerExtra={
         genre.length > 0 ? (

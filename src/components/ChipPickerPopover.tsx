@@ -1,4 +1,5 @@
 import PickerPopoverShell from './PickerPopoverShell';
+import type { PickerPlacement } from '../utils/pickerPopoverPosition';
 
 interface ChipPickerPopoverProps {
   anchorEl: HTMLElement | null;
@@ -8,6 +9,7 @@ interface ChipPickerPopoverProps {
   max: number;
   onToggle: (item: string) => void;
   onClose: () => void;
+  placement?: PickerPlacement;
 }
 
 export default function ChipPickerPopover({
@@ -18,12 +20,14 @@ export default function ChipPickerPopover({
   max,
   onToggle,
   onClose,
+  placement,
 }: ChipPickerPopoverProps) {
   return (
     <PickerPopoverShell
       anchorEl={anchorEl}
       title={title}
       width={400}
+      placement={placement}
       onClose={onClose}
       footerExtra={
         selected.length > 0 ? (

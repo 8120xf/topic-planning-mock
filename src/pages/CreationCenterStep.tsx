@@ -203,6 +203,7 @@ export default function CreationCenterStep({
                   value={topicForm.audience}
                   onSelect={(v) => onTopicChange({ audience: v as TopicPlanForm['audience'] })}
                   onClose={closeTopic}
+                  placement="above"
                 />
               )}
             </section>
@@ -237,6 +238,7 @@ export default function CreationCenterStep({
                   genre={topicForm.genre}
                   onToggle={toggleGenre}
                   onClose={closeTopic}
+                  placement="above"
                 />
               )}
             </section>
@@ -266,6 +268,7 @@ export default function CreationCenterStep({
                   max={MAX_CORE_SETTINGS}
                   onToggle={toggleCore}
                   onClose={closeTopic}
+                  placement="above"
                 />
               )}
             </section>
@@ -295,6 +298,7 @@ export default function CreationCenterStep({
                   max={MAX_STYLE_ELEMENTS}
                   onToggle={toggleStyle}
                   onClose={closeTopic}
+                  placement="above"
                 />
               )}
             </section>
@@ -390,6 +394,7 @@ export default function CreationCenterStep({
                   value={ipForm.audience}
                   onSelect={(v) => onIpChange({ audience: v as IpAdaptForm['audience'] })}
                   onClose={closeIp}
+                  placement="above"
                 />
               )}
             </section>
@@ -417,6 +422,7 @@ export default function CreationCenterStep({
                   value={ipForm.target_market}
                   onSelect={(v) => onIpChange({ target_market: v })}
                   onClose={closeIp}
+                  placement="above"
                 />
               )}
             </section>
@@ -446,6 +452,7 @@ export default function CreationCenterStep({
                   max={MAX_STRATEGY}
                   onToggle={toggleStrategy}
                   onClose={closeIp}
+                  placement="above"
                 />
               )}
             </section>
@@ -475,6 +482,7 @@ export default function CreationCenterStep({
                   max={MAX_KEEP}
                   onToggle={toggleKeep}
                   onClose={closeIp}
+                  placement="above"
                 />
               )}
             </section>
@@ -504,6 +512,7 @@ export default function CreationCenterStep({
                   max={MAX_FOCUS}
                   onToggle={toggleFocus}
                   onClose={closeIp}
+                  placement="above"
                 />
               )}
             </section>

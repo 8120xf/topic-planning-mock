@@ -420,8 +420,12 @@ body {
 .popover-overlay {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 50000;
   background: rgba(0, 0, 0, 0.2);
+}
+
+.popover-overlay-picker {
+  pointer-events: auto;
 }
 
 .error-boundary {
@@ -449,8 +453,8 @@ body {
 
 .popover-panel {
   position: fixed;
-  z-index: 101;
-  background: rgba(22, 19, 17, 0.72);
+  z-index: 50001;
+  background: rgba(22, 19, 17, 0.96);
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
   border: 1px solid var(--glass-border-accent);
@@ -468,8 +472,22 @@ body {
 }
 
 .popover-panel-scroll .popover-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.popover-panel-genre .popover-body {
   flex: 1;
   min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.popover-panel-chips .popover-body {
+  flex: none;
+  min-height: auto;
+  max-height: min(280px, calc(100vh - 140px));
   overflow-y: auto;
 }
 
@@ -545,8 +563,14 @@ body {
 .popover-panel-genre .genre-cascade {
   flex: 1;
   min-height: 0;
-  height: auto;
-  max-height: none;
+  height: 240px;
+  max-height: 240px;
+}
+
+.popover-panel-chips .popover-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 .popover-panel-genre .selected-tags-slot {
@@ -1208,6 +1232,12 @@ body {
 
 .pure-form-section {
   margin-bottom: 24px;
+  position: relative;
+}
+
+.pure-form-section:has(.pure-form-field-trigger.open),
+.pure-form-section:has(.pure-form-genre-trigger.open) {
+  z-index: 2;
 }
 
 .pure-form-section:last-of-type {
@@ -1609,22 +1639,44 @@ body {
 }
 
 .field-popover-panel {
+  position: fixed;
+  z-index: 50001;
   max-height: min(480px, calc(100vh - 32px));
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  background: rgba(22, 19, 17, 0.96);
+}
+
+.field-popover-panel-fixed {
+  display: flex;
+  flex-direction: column;
+}
+
+.field-popover-panel-auto {
+  height: auto;
 }
 
 .field-popover-body {
   padding: 12px;
   overflow-y: auto;
-  flex: 1;
-  min-height: 0;
+  -webkit-overflow-scrolling: touch;
+  flex: none;
+  min-height: auto;
+  max-height: min(320px, calc(100vh - 160px));
 }
 
-.field-popover-body .pure-form-genre-panel {
-  min-height: 200px;
-  max-height: min(320px, calc(100vh - 220px));
+.field-popover-panel-fixed .field-popover-body {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+
+.field-popover-panel-fixed .field-popover-body .pure-form-genre-panel {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  max-height: none;
 }
 
 .field-popover-chips {

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AUDIENCE_OPTIONS,
   GENRE_TREE,
@@ -8,12 +9,17 @@ import {
   MAX_CORE_SETTINGS,
   MAX_STYLE_ELEMENTS,
 } from '../data/topicPlanningOptions';
+import {
+  clampPickerPanelPosition,
+  PICKER_PANEL_WIDTH,
+  PICKER_VIEWPORT_MARGIN,
+} from '../utils/pickerPopoverPosition';
 
 export type PickerType = 'audience' | 'genre' | 'core_settings' | 'style_elements';
 
 interface ParamPickerProps {
   type: PickerType;
-  anchorRect: DOMRect | null;
+  anchorEl: HTMLElement | null;
   onClose: () => void;
   audience: string | null;
   genre: string[];
@@ -25,25 +31,15 @@ interface ParamPickerProps {
   onStyleToggle: (v: string) => void;
 }
 
-const PANEL_WIDTH = 420;
-const VIEWPORT_MARGIN = 16;
-const ANCHOR_GAP = 8;
 const GENRE_PANEL_HEIGHT = 360;
-const DEFAULT_PANEL_HEIGHT = 280;
 
-/** 弹窗统一在锚点下方展开，与受众/设定等选择器一致 */
-function clampPanelPosition(anchorRect: DOMRect): { top: number; left: number } {
-  const left = Math.min(
-    Math.max(VIEWPORT_MARGIN, anchorRect.left),
-    window.innerWidth - PANEL_WIDTH - VIEWPORT_MARGIN,
-  );
-  const top = anchorRect.bottom + ANCHOR_GAP;
-  return { top, left };
+function estimatePanelHeight(type: PickerType): number {
+  return type === 'genre' ? GENRE_PANEL_HEIGHT : 280;
 }
 
 export default function ParamPicker({
   type,
-  anchorRect,
+  anchorEl,
   onClose,
   audience,
   genre,
@@ -67,28 +63,35 @@ export default function ParamPicker({
   }, [onClose]);
 
   useLayoutEffect(() => {
-    if (!anchorRect || !type) {
+    if (!anchorEl || !type) {
       setPosition(null);
       return;
     }
 
     const updatePosition = () => {
-      setPosition(clampPanelPosition(anchorRect));
+      const rect = anchorEl.getBoundingClientRect();
+      const panelHeight = panelRef.current?.offsetHeight ?? estimatePanelHeight(type);
+      setPosition(clampPickerPanelPosition(rect, PICKER_PANEL_WIDTH, panelHeight));
     };
 
     updatePosition();
     window.addEventListener('resize', updatePosition);
     window.addEventListener('scroll', updatePosition, true);
 
+    const ro = panelRef.current ? new ResizeObserver(updatePosition) : null;
+    if (panelRef.current && ro) ro.observe(panelRef.current);
+
     return () => {
       window.removeEventListener('resize', updatePosition);
       window.removeEventListener('scroll', updatePosition, true);
+      ro?.disconnect();
     };
-  }, [anchorRect, type]);
+  }, [anchorEl, type, genre.length, genreParent]);
 
-  if (!anchorRect || !type) return null;
+  if (!anchorEl || !type) return null;
 
-  const panelStyle = position ?? clampPanelPosition(anchorRect);
+  const anchorRect = anchorEl.getBoundingClientRect();
+  const panelStyle = position ?? clampPickerPanelPosition(anchorRect, PICKER_PANEL_WIDTH, estimatePanelHeight(type));
   const isGenre = type === 'genre';
 
   const titles: Record<PickerType, string> = {
@@ -98,17 +101,24 @@ export default function ParamPicker({
     style_elements: `风格元素（最多 ${MAX_STYLE_ELEMENTS} 项）`,
   };
 
-  return (
+  return createPortal(
     <>
       <div className="popover-overlay" onClick={onClose} />
       <div
-        className={`popover-panel popover-panel-scroll${isGenre ? ' popover-panel-genre' : ''}`}
+        className={`popover-panel popover-panel-scroll${isGenre ? ' popover-panel-genre' : ' popover-panel-chips'}`}
         ref={panelRef}
         style={{
           top: panelStyle.top,
           left: panelStyle.left,
-          width: PANEL_WIDTH,
-          ...(isGenre ? { height: GENRE_PANEL_HEIGHT } : { maxHeight: DEFAULT_PANEL_HEIGHT }),
+          width: PICKER_PANEL_WIDTH,
+          ...(isGenre
+            ? {
+                height: GENRE_PANEL_HEIGHT,
+                maxHeight: `min(${GENRE_PANEL_HEIGHT}px, calc(100vh - ${PICKER_VIEWPORT_MARGIN * 2}px))`,
+              }
+            : {
+                maxHeight: `calc(100vh - ${PICKER_VIEWPORT_MARGIN * 2}px)`,
+              }),
         }}
       >
         <div className="popover-title">{titles[type]}</div>
@@ -204,6 +214,7 @@ export default function ParamPicker({
           </div>
         )}
       </div>
-    </>
+    </>,
+    document.body,
   );
 }

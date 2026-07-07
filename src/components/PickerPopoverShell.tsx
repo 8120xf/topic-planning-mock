@@ -1,4 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  clampPickerPanelPosition,
+  PICKER_VIEWPORT_MARGIN,
+  type PickerPlacement,
+} from '../utils/pickerPopoverPosition';
 
 interface PickerPopoverShellProps {
   anchorEl: HTMLElement | null;
@@ -7,33 +13,10 @@ interface PickerPopoverShellProps {
   onClose: () => void;
   children: ReactNode;
   footerExtra?: ReactNode;
-}
-
-const VIEWPORT_MARGIN = 16;
-const ANCHOR_GAP = 8;
-
-function clampPanelPosition(
-  anchorRect: DOMRect,
-  panelWidth: number,
-  panelHeight: number,
-): { top: number; left: number } {
-  const maxHeight = Math.min(panelHeight, window.innerHeight - VIEWPORT_MARGIN * 2);
-  const left = Math.min(
-    Math.max(VIEWPORT_MARGIN, anchorRect.left),
-    window.innerWidth - panelWidth - VIEWPORT_MARGIN,
-  );
-
-  const spaceBelow = window.innerHeight - anchorRect.bottom - ANCHOR_GAP - VIEWPORT_MARGIN;
-  const spaceAbove = anchorRect.top - ANCHOR_GAP - VIEWPORT_MARGIN;
-
-  let top = anchorRect.bottom + ANCHOR_GAP;
-  if (maxHeight > spaceBelow && spaceAbove > spaceBelow) {
-    top = anchorRect.top - ANCHOR_GAP - maxHeight;
-  }
-
-  top = Math.max(VIEWPORT_MARGIN, Math.min(top, window.innerHeight - VIEWPORT_MARGIN - maxHeight));
-
-  return { top, left };
+  /** 固定高度（题材级联等） */
+  panelHeight?: number;
+  /** 创作中心纵向表单建议 above，避免被下方字段挡住 */
+  placement?: PickerPlacement;
 }
 
 export default function PickerPopoverShell({
@@ -43,6 +26,8 @@ export default function PickerPopoverShell({
   onClose,
   children,
   footerExtra,
+  panelHeight,
+  placement = 'auto',
 }: PickerPopoverShellProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
@@ -63,32 +48,54 @@ export default function PickerPopoverShell({
 
     const updatePosition = () => {
       const rect = anchorEl.getBoundingClientRect();
-      const panelHeight = panelRef.current?.offsetHeight ?? 400;
-      setPosition(clampPanelPosition(rect, width, panelHeight));
+      const measured = panelRef.current?.offsetHeight ?? panelHeight ?? 320;
+      setPosition(clampPickerPanelPosition(rect, width, measured, placement));
     };
 
     updatePosition();
     window.addEventListener('resize', updatePosition);
     window.addEventListener('scroll', updatePosition, true);
 
+    const ro = panelRef.current ? new ResizeObserver(updatePosition) : null;
+    if (panelRef.current && ro) ro.observe(panelRef.current);
+
     return () => {
       window.removeEventListener('resize', updatePosition);
       window.removeEventListener('scroll', updatePosition, true);
+      ro?.disconnect();
     };
-  }, [anchorEl, width, children, footerExtra]);
+  }, [anchorEl, width, children, footerExtra, panelHeight, placement]);
 
   if (!anchorEl) return null;
 
+  const fallbackRect = anchorEl.getBoundingClientRect();
   const panelStyle =
-    position ?? clampPanelPosition(anchorEl.getBoundingClientRect(), width, 400);
+    position ?? clampPickerPanelPosition(fallbackRect, width, panelHeight ?? 320, placement);
 
-  return (
+  const panelClass = panelHeight
+    ? 'popover-panel field-popover-panel field-popover-panel-fixed'
+    : 'popover-panel field-popover-panel field-popover-panel-auto';
+
+  return createPortal(
     <>
-      <div className="popover-overlay" onClick={onClose} />
+      <div className="popover-overlay popover-overlay-picker" onClick={onClose} />
       <div
         ref={panelRef}
-        className="popover-panel field-popover-panel"
-        style={{ top: panelStyle.top, left: panelStyle.left, width }}
+        className={panelClass}
+        style={{
+          top: panelStyle.top,
+          left: panelStyle.left,
+          width,
+          visibility: position ? 'visible' : 'hidden',
+          ...(panelHeight
+            ? {
+                height: panelHeight,
+                maxHeight: `min(${panelHeight}px, calc(100vh - ${PICKER_VIEWPORT_MARGIN * 2}px))`,
+              }
+            : {
+                maxHeight: `calc(100vh - ${PICKER_VIEWPORT_MARGIN * 2}px)`,
+              }),
+        }}
       >
         <div className="popover-title">{title}</div>
         <div className="field-popover-body">{children}</div>
@@ -97,6 +104,7 @@ export default function PickerPopoverShell({
           <button type="button" className="btn-sm" onClick={onClose}>取消</button>
         </div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }

@@ -1,11 +1,13 @@
 import { AUDIENCE_OPTIONS } from '../data/topicPlanningOptions';
 import PickerPopoverShell from './PickerPopoverShell';
+import type { PickerPlacement } from '../utils/pickerPopoverPosition';
 
 interface AudiencePickerPopoverProps {
   anchorEl: HTMLElement | null;
   value: string | null;
   onSelect: (v: string) => void;
   onClose: () => void;
+  placement?: PickerPlacement;
 }
 
 export default function AudiencePickerPopover({
@@ -13,12 +15,14 @@ export default function AudiencePickerPopover({
   value,
   onSelect,
   onClose,
+  placement,
 }: AudiencePickerPopoverProps) {
   return (
     <PickerPopoverShell
       anchorEl={anchorEl}
       title="目标受众（单选）"
       width={320}
+      placement={placement}
       onClose={onClose}
     >
       <div className="field-popover-chips">
